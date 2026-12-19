@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use regex::Regex;
 
 fn replace_umlauts(filename: &str) -> String {
@@ -18,22 +18,22 @@ fn sanitize_filename(filename: &str) -> String {
     re.replace_all(filename, "_").into_owned()
 }
 
-fn prepend_date(filename: &str, date: NaiveDate) -> String {
-    let formatted = date.format("%Y-%m-%d");
+fn prepend_date(filename: &str, date: Date) -> String {
+    let formatted = date.strftime("%Y-%m-%d").to_string();
     // preserve existing date prefix
-    if filename.starts_with(&formatted.to_string()) {
+    if filename.starts_with(&formatted) {
         return filename.to_string();
     }
     format!("{}_{}", formatted, filename)
 }
 
-fn rename_file_str(filename: &str, date: NaiveDate) -> String {
+fn rename_file_str(filename: &str, date: Date) -> String {
     let filename = replace_umlauts(filename);
     let filename = sanitize_filename(&filename);
     prepend_date(&filename, date)
 }
 
-fn get_rename_filename(basename: &Path, extname: Option<&str>, date: NaiveDate) -> PathBuf {
+fn get_rename_filename(basename: &Path, extname: Option<&str>, date: Date) -> PathBuf {
     let filename = rename_file_str(&basename.to_string_lossy(), date);
     match extname {
         Some(ext) => format!("{}.{}", filename, ext).into(),
@@ -41,7 +41,7 @@ fn get_rename_filename(basename: &Path, extname: Option<&str>, date: NaiveDate) 
     }
 }
 
-pub fn get_rename_filepath(filepath: &Path, date: NaiveDate) -> Option<PathBuf> {
+pub fn get_rename_filepath(filepath: &Path, date: Date) -> Option<PathBuf> {
     let dirname = filepath.parent()?;
     let extname = filepath.extension().map(|e| e.to_string_lossy());
     let basename = PathBuf::from(filepath.file_stem()?);
@@ -52,14 +52,14 @@ pub fn get_rename_filepath(filepath: &Path, date: NaiveDate) -> Option<PathBuf> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::NaiveDate;
+    use jiff::civil::Date;
 
-    fn date() -> NaiveDate {
-        NaiveDate::from_ymd_opt(2023, 4, 25).unwrap()
+    fn date() -> Date {
+        Date::new(2023, 4, 25).unwrap()
     }
 
     fn date_prefix() -> String {
-        date().format("%Y-%m-%d").to_string()
+        date().strftime("%Y-%m-%d").to_string()
     }
 
     #[test]
