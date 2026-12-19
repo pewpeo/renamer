@@ -1,7 +1,7 @@
 use std::{fs, path::PathBuf};
 
-use chrono::Local;
 use clap::Parser;
+use jiff::{Timestamp, tz::TimeZone};
 use renamer_rust::get_rename_filepath;
 
 #[derive(Debug, Parser)]
@@ -13,8 +13,10 @@ struct Args {
 fn main() -> std::io::Result<()> {
     let args = Args::parse();
 
+    let today = Timestamp::now().to_zoned_datetime(TimeZone::system()).date();
+
     for filename in args.filenames {
-        let filepath = match get_rename_filepath(&filename, Local::now().date_naive()) {
+        let filepath = match get_rename_filepath(&filename, today) {
             Some(filepath) => filepath,
             None => {
                 return Err(std::io::Error::other("Failed to get rename filepath"));
